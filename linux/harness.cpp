@@ -109,7 +109,7 @@ static void render_color(Pic &p, float pan, float sx, float sy) {
     for (uint32_t y = 0; y < p.h; y++)
         for (uint32_t x = 0; x < p.w; x++) {
             // (the picture's pixels in the render picture's coordinates: sx, sy are its width and height over the render's)
-            float wx = ((float)x + 0.5f) / sx + pan;
+            float wx = ((float)x + 0.5f) / sx - pan;  // (a feature at world wx appears at x = (wx + pan) * sx: right)
             int bx = (int)floorf(wx / 8.0f), by = (int)floorf(((float)y + 0.5f) / sy / 8.0f);
             float k = ((bx + by) & 1) ? 1.0f : 0.25f;
             float grad = 0.3f + 0.7f * ((float)x / (float)p.w);
@@ -320,8 +320,9 @@ int main(int argc, char **argv) {
         float *dep = (float *)depMap;   // (0.5 everywhere: a mid-plane, standard direction)
         for (size_t i = 0; i < (size_t)kRw * kRh; i++) dep[i] = 0.5f;
         uint16_t *hmv = (uint16_t *)mvMap;  // (the pan: a pixel's previous place is pan to the left)
+        float mvx = getenv("HARNESS_MVFLIP") ? kPan : -kPan;  // (HARNESS_MVFLIP: the wrong sign, a control)
         for (size_t i = 0; i < (size_t)kRw * kRh; i++)
-            half_write(&hmv[2 * i], -kPan), half_write(&hmv[2 * i + 1], 0.0f);
+            half_write(&hmv[2 * i], mvx), half_write(&hmv[2 * i + 1], 0.0f);
 
         VKCALL(vkResetCommandBuffer(cb, 0));
         VkCommandBufferBeginInfo bi = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
