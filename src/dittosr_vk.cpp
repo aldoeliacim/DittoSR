@@ -13,8 +13,12 @@
 #include "constants.h"
 #include "ffx_api/ffx_api.h"
 #include "ffx_api/ffx_upscale.h"
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
 
 #include "spv_aocompose.h"
 #include "spv_aofilter.h"
@@ -185,6 +189,7 @@ DittoSRVk::DittoSRVk(VkDevice device, VkPhysicalDevice phys, PFN_vkGetDeviceProc
     F(vkDeviceWaitIdle) F(vkCmdClearColorImage) F(vkCreateQueryPool) F(vkDestroyQueryPool) F(vkCmdResetQueryPool)
     F(vkCmdWriteTimestamp) F(vkGetQueryPoolResults) F(vkCmdCopyImageToBuffer)
 #undef F
+#ifdef _WIN32
     HMODULE vk = GetModuleHandleA("vulkan-1.dll");
     if (!vk) vk = LoadLibraryA("vulkan-1.dll");
     if (vk) {
@@ -193,6 +198,16 @@ DittoSRVk::DittoSRVk(VkDevice device, VkPhysicalDevice phys, PFN_vkGetDeviceProc
         fn_->vkGetPhysicalDeviceFormatProperties = (PFN_vkGetPhysicalDeviceFormatProperties)GetProcAddress(vk, "vkGetPhysicalDeviceFormatProperties");
     }
     if (!fn_->vkGetPhysicalDeviceMemoryProperties) ditto_log("vulkan: vulkan-1.dll's vkGetPhysicalDeviceMemoryProperties missing\n"), all = false;
+#else
+    void *vk = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
+    if (!vk) vk = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
+    if (vk) {
+        fn_->vkGetPhysicalDeviceMemoryProperties = (PFN_vkGetPhysicalDeviceMemoryProperties)dlsym(vk, "vkGetPhysicalDeviceMemoryProperties");
+        fn_->vkGetPhysicalDeviceProperties = (PFN_vkGetPhysicalDeviceProperties)dlsym(vk, "vkGetPhysicalDeviceProperties");
+        fn_->vkGetPhysicalDeviceFormatProperties = (PFN_vkGetPhysicalDeviceFormatProperties)dlsym(vk, "vkGetPhysicalDeviceFormatProperties");
+    }
+    if (!fn_->vkGetPhysicalDeviceMemoryProperties) ditto_log("vulkan: libvulkan's vkGetPhysicalDeviceMemoryProperties missing\n"), all = false;
+#endif
     ok_ = all && init();
 }
 

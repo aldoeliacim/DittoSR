@@ -1,7 +1,9 @@
 // DittoSR on D3D12: the convert, motion, upscale and sharpening passes recorded into the game's command list. The inputs are
 // described API-neutrally (DittoFrame, in FSR 3.1's conventions); the FidelityFX API front end fills it.
 #pragma once
+#ifdef _WIN32
 #include <d3d12.h>
+#endif
 #include <math.h>
 #include <stdint.h>
 
@@ -229,6 +231,8 @@ struct DittoCreateInfo {
 };
 
 void ditto_log(const char *fmt, ...);
+
+#ifdef _WIN32
 // One upscale: the game's resources with the states they are in, and how to read them
 struct DittoFrame {
     ID3D12GraphicsCommandList *cl = nullptr;
@@ -354,6 +358,7 @@ bool ditto_frame_from_ffx(const ffxDispatchDescUpscale *d, const DittoCreateInfo
 // FidelityFX's resource state as D3D12's; a typed format to view a (possibly typeless, sRGB or depth) resource with
 D3D12_RESOURCE_STATES ditto_d3d_state(uint32_t s);
 DXGI_FORMAT ditto_view_format(DXGI_FORMAT f, bool uav);
+#endif  // _WIN32
 
 // The FSR 3.1 formulas for the upscale queries the game asks before creating anything
 float ditto_ratio_from_quality(uint32_t q);
@@ -425,6 +430,8 @@ extern volatile long g_reqToggle, g_reqCompare;
 void ditto_stats_update(int api, uint32_t rw, uint32_t rh, uint32_t ow, uint32_t oh, bool active, bool compare, bool hasReal);
 // The in-game menu (overlay.cpp), once per process. D3D12: DXGI's Present hooked, the menu drawn into the game's frame.
 // Vulkan: a layered window of its own over the game's, drawn on the CPU; the upscale ticks its frame times.
+#ifdef _WIN32
 void ditto_overlay_install(ID3D12Device *device);
+#endif
 void ditto_overlay_install_window();
 void ditto_overlay_tick();
